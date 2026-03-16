@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meeting Intelligence Tool</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 2rem; color: #7c3aed; letter-spacing: -0.5px; }
+    header p  { color: #94a3b8; margin-top: 0.4rem; font-size: 0.95rem; }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem; }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      padding: 0.75rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: #7c3aed; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.4rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 1rem;
+    }
+    .btn:hover  { background: #6d28d9; }
+    .btn:disabled { background: #4c1d95; cursor: not-allowed; opacity: 0.7; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #error-box {
+      background: #3b0a0a;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      color: #fca5a5;
+      font-size: 0.88rem;
+      display: none;
+      margin-top: 1rem;
+    }
+
+    #results { display: none; }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #7c3aed;
+      margin-bottom: 0.75rem;
+    }
+
+    #summary-text {
+      color: #cbd5e1;
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    .item-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .item-card {
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.88rem;
+    }
+    .item-card .main { color: #e2e8f0; margin-bottom: 0.3rem; }
+    .item-card .meta { color: #64748b; font-size: 0.8rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-left: 0.4rem;
+    }
+    .badge-low    { background: #14532d; color: #86efac; }
+    .badge-medium { background: #78350f; color: #fcd34d; }
+    .badge-high   { background: #7f1d1d; color: #fca5a5; }
+
+    .empty { color: #475569; font-size: 0.88rem; font-style: italic; }
+
+    .demo-btn {
+      background: none;
+      border: 1px solid #2d3148;
+      color: #94a3b8;
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+      margin-left: 0.5rem;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .demo-btn:hover { border-color: #7c3aed; color: #c4b5fd; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>&#127908; Meeting Intelligence</h1>
+    <p>Paste a meeting transcript and get instant AI-powered insights.</p>
+  </header>
+
+  <!-- Input Card -->
+  <div class="card">
+    <label for="transcript">
+      Meeting Transcript
+      <button class="demo-btn" onclick="loadDemo()">Load demo</button>
+    </label>
+    <textarea
+      id="transcript"
+      placeholder="Paste your meeting transcript here (min 50 characters)..."
+      aria-label="Meeting transcript input"
+    ></textarea>
+    <button class="btn" id="analyze-btn" onclick="analyze()">
+      <span class="spinner" id="spinner"></span>
+      <span id="btn-label">Analyze Transcript</span>
+    </button>
+    <div id="error-box" role="alert" aria-live="polite"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <!-- Summary -->
+    <div class="card">
+      <div class="section-title">&#128203; Summary</div>
+      <p id="summary-text"></p>
+    </div>
+
+    <!-- Tasks -->
+    <div class="card">
+      <div class="section-title">&#9989; Action Items</div>
+      <ul class="item-list" id="tasks-list"></ul>
+    </div>
+
+    <!-- Risks -->
+    <div class="card">
+      <div class="section-title">&#9888;&#65039; Risks</div>
+      <ul class="item-list" id="risks-list"></ul>
+    </div>
+
+    <!-- Decisions -->
+    <div class="card">
+      <div class="section-title">&#128161; Decision Points</div>
+      <ul class="item-list" id="decisions-list"></ul>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const DEMO_TRANSCRIPT = `Alice (PM): Alright everyone, let's kick off. We need to ship the new checkout flow by end of Q2.
+Bob (Eng Lead): That's tight. We still have the payment gateway integration pending. I'd say two weeks minimum.
+Carol (QA): And we haven't started regression testing yet. If we rush, we risk breaking the cart page.
+Alice: Okay, let's decide — we target June 15th as the hard deadline. Bob, can you own the gateway integration?
+Bob: Yes, I'll have a draft PR by next Friday.
+Carol: I'll set up the regression suite by Wednesday. But we need staging access — that's been blocked for a week.
+Alice: I'll escalate the staging access issue to DevOps today. That's a blocker we can't ignore.
+Dave (Design): The new UI mockups are ready. I'll share them in Figma by EOD.
+Alice: Great. So decisions: June 15th deadline, Bob owns gateway, Carol owns QA suite. Any objections? None — we're aligned.`;
+
+  function loadDemo() {
+    document.getElementById('transcript').value = DEMO_TRANSCRIPT;
+    hideError();
+  }
+
+  async function analyze() {
+    const transcript = document.getElementById('transcript').value.trim();
+
+    if (!transcript) { showError('Please paste a meeting transcript first.'); return; }
+    if (transcript.length < 50) { showError('Transcript is too short (minimum 50 characters).'); return; }
+
+    setLoading(true);
+    hideError();
+    document.getElementById('results').style.display = 'none';
+
+    try {
+      const res = await fetch('/api/v1/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.detail || `Server error: ${res.status}`);
+        return;
+      }
+
+      renderResults(data);
+    } catch (err) {
+      showError('Network error — make sure the server is running.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResults(data) {
+    // Summary
+    document.getElementById('summary-text').textContent = data.summary || 'No summary available.';
+
+    // Tasks
+    const tasksList = document.getElementById('tasks-list');
+    tasksList.innerHTML = '';
+    if (data.tasks && data.tasks.length) {
+      data.tasks.forEach(t => {
+        tasksList.innerHTML += `
+          <li class="item-card">
+            <div class="main">${esc(t.description)}</div>
+            <div class="meta">Owner: ${esc(t.owner)} &nbsp;|&nbsp; Due: ${esc(t.due_date)}</div>
+          </li>`;
+      });
+    } else {
+      tasksList.innerHTML = '<li class="empty">No action items identified.</li>';
+    }
+
+    // Risks
+    const risksList = document.getElementById('risks-list');
+    risksList.innerHTML = '';
+    if (data.risks && data.risks.length) {
+      data.risks.forEach(r => {
+        const sev = (r.severity || 'Medium').toLowerCase();
+        risksList.innerHTML += `
+          <li class="item-card">
+            <div class="main">
+              ${esc(r.description)}
+              <span class="badge badge-${sev}">${esc(r.severity)}</span>
+            </div>
+          </li>`;
+      });
+    } else {
+      risksList.innerHTML = '<li class="empty">No risks identified.</li>';
+    }
+
+    // Decisions
+    const decList = document.getElementById('decisions-list');
+    decList.innerHTML = '';
+    if (data.decision_points && data.decision_points.length) {
+      data.decision_points.forEach(d => {
+        decList.innerHTML += `
+          <li class="item-card">
+            <div class="main">${esc(d.decision)}</div>
+            <div class="meta">Made by: ${esc(d.made_by)}</div>
+          </li>`;
+      });
+    } else {
+      decList.innerHTML = '<li class="empty">No decision points identified.</li>';
+    }
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('analyze-btn');
+    const spinner = document.getElementById('spinner');
+    const label = document.getElementById('btn-label');
+    btn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    label.textContent = on ? 'Analyzing...' : 'Analyze Transcript';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-box').style.display = 'none';
+  }
+
+  function esc(str) {
+    if (!str) return '';
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
